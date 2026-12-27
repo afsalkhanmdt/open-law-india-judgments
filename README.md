@@ -1,6 +1,6 @@
 # Open Law India judgments
 
-Private collection for Open Law India. This repository does not publish to the website.
+Public collection for [Open Law India](https://openlawindia.org/laws/courts/). Website builds import this repository and generate [recent judgments](https://openlawindia.org/laws/courts/recent/) with source links. Collection and site publication run separately.
 
 ## Schedule and recovery
 
@@ -16,4 +16,4 @@ GitHub Actions runs at 01:47, 07:47, 13:47 and 19:47 IST. Actual starts can be d
 
 Each run considers the newest 150 PDF uploads per High Court prefix and the newest 150 English Supreme Court uploads. It processes up to 30 changed or missing files per court level per year, rotating across High Court prefixes. The previous year is included for the first 45 days of January and February combined. Upload time can differ from decision date. Bulk updates can exceed this window. This is not a complete historical archive. PDFs over 30 MB are excluded. No binary PDFs are committed.
 
-Monitor repository size and private Actions usage. Do not republish unreviewed personal information or treat extraction as an official court record.
+Monitor repository size and Actions usage. Report privacy concerns through Open Law India without repeating sensitive details in a public issue.
