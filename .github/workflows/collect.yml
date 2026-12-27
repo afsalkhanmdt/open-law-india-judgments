@@ -1,0 +1,88 @@
+name: Collect Supreme Court judgments
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/collect.yml']
+  schedule:
+    - cron: '17 2,8,14,20 * * *'
+permissions:
+  contents: write
+concurrency: judgment-collection
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright==1.55.0 requests beautifulsoup4
+      - name: Discover and verify judgments
+        run: |
+          python -u - <<'PY'
+          import hashlib,json,re,time,subprocess
+          from pathlib import Path
+          from urllib.parse import urljoin,urlsplit,parse_qs
+          import requests
+          from requests.adapters import HTTPAdapter
+          from urllib3.util.retry import Retry
+          from bs4 import BeautifulSoup
+          from playwright.sync_api import sync_playwright
+          session=requests.Session()
+          session.mount('https://',HTTPAdapter(max_retries=Retry(total=2,backoff_factor=2,status_forcelist=[502,503,504])))
+          home='https://www.sci.gov.in/'
+          folder=Path('courts/supreme-court');folder.mkdir(parents=True,exist_ok=True)
+          res=session.get(home,timeout=30);res.raise_for_status()
+          found={}
+          for link in BeautifulSoup(res.content,'html.parser').select('a[href]'):
+              url=urljoin(home,link['href']);u=urlsplit(url);q=parse_qs(u.query)
+              if u.hostname!='www.sci.gov.in' or u.scheme!='https' or q.get('type')!=['j']:continue
+              diary=q.get('diary_no',[''])[0];date=q.get('order_date',[''])[0]
+              if not re.fullmatch(r'\d+',diary) or not re.fullmatch(r'\d{4}-\d\d-\d\d',date):continue
+              key=date+'-'+diary
+              found[key]=dict(source=url,title=' '.join(link.stripped_strings),diary=diary,date=date)
+          if not found:raise RuntimeError('No judgments on official homepage. Check source markup')
+          print('Listed:',len(found))
+          for key,item in found.items():
+              file=folder/(key+'.json')
+              if not file.exists():file.write_text(json.dumps(item,indent=2)+'\n')
+          pending=[f for f in sorted(folder.glob('*.json'),reverse=True) if not f.with_suffix('.pdf').exists()]
+          print('Pending:',len(pending))
+          if not pending:quit()
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(channel='chrome')
+              for f in pending[:20]:
+                  data=json.loads(f.read_text());page=browser.new_page();pdf=[]
+                  def capture(r):
+                      host=urlsplit(r.url).hostname or ''
+                      if not host.endswith('.sci.gov.in') or r.status!=200:return
+                      if r.request.resource_type not in ('xhr','fetch','document') and '.pdf' not in r.url.lower():return
+                      print(r.status,host,urlsplit(r.url).path[:100],r.headers.get('content-type'))
+                      try:
+                          raw=r.body()
+                          if raw.startswith(b'%PDF-'):pdf.append(raw)
+                      except Exception:pass
+                  page.on('response',capture)
+                  try:
+                      page.goto(data['source'],wait_until='domcontentloaded',timeout=30000)
+                      for _ in range(20):
+                          page.wait_for_timeout(500)
+                          if pdf:break
+                      if not pdf:print('Unresolved',f);continue
+                      raw=pdf[0]
+                      if len(raw)>30000000 or b'%%EOF' not in raw[-2048:]:continue
+                      info=subprocess.run(['pdfinfo','-'],input=raw,capture_output=True)
+                      if info.returncode:continue
+                      data['sha256']=hashlib.sha256(raw).hexdigest()
+                      f.with_suffix('.pdf').write_bytes(raw)
+                      f.write_text(json.dumps(data,indent=2)+'\n');print('Saved',f)
+                  finally:page.close();time.sleep(1)
+              browser.close()
+          if any(not p.with_suffix('.pdf').exists() for p in pending):raise RuntimeError('Missing PDF files will be retried next run')
+          PY
+      - name: Persist records even after partial source failures
+        if: always()
+        run: |
+          test -d courts || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add courts
+          git diff --cached --quiet || (git commit -m 'Collect official Supreme Court judgments' && git push)
