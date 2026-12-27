@@ -7,7 +7,9 @@ on:
     - cron: '17 2,8,14,20 * * *'
 permissions:
   contents: write
-concurrency: judgment-collection
+concurrency:
+  group: judgment-collection
+  cancel-in-progress: true
 jobs:
   collect:
     runs-on: ubuntu-latest
@@ -49,7 +51,7 @@ jobs:
           if not pending:quit()
           with sync_playwright() as pw:
               browser=pw.chromium.launch(channel='chrome')
-              for f in pending[:20]:
+              for f in pending[:30]:
                   data=json.loads(f.read_text());page=browser.new_page();pdf=[]
                   def capture(r):
                       host=urlsplit(r.url).hostname or ''
@@ -62,11 +64,17 @@ jobs:
                       except Exception:pass
                   page.on('response',capture)
                   try:
-                      page.goto(data['source'],wait_until='domcontentloaded',timeout=30000)
+                      if f==pending[0]:
+                          v=session.get(data['source'],timeout=20)
+                          print('Viewer',v.status_code,v.url)
+                          print([s.strip()[:180] for s in v.text.splitlines() if any(k in s.lower() for k in ['.pdf','pdf_url','pdf-view','view-pdf.js','pdf_view','pdfviewer','diary_no ='])][:12])
+                      response=page.goto(data['source'],wait_until='domcontentloaded',timeout=30000)
+                      print('Viewer status',response.status,page.title())
+                      if response.status!=200:break
                       for _ in range(20):
                           page.wait_for_timeout(500)
                           if pdf:break
-                      if not pdf:print('Unresolved',f);continue
+                      if not pdf:print('Unresolved',f);break
                       raw=pdf[0]
                       if len(raw)>30000000 or b'%%EOF' not in raw[-2048:]:continue
                       info=subprocess.run(['pdfinfo','-'],input=raw,capture_output=True)
