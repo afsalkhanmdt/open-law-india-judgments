@@ -11,9 +11,10 @@ concurrency: judgment-collection
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - run: command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
       - run: pip install boto3 pyarrow requests beautifulsoup4
       - name: Discover and verify judgments
         run: |
@@ -51,27 +52,67 @@ jobs:
           from botocore.config import Config
           client=boto3.client('s3',region_name='ap-south-1',config=Config(signature_version=botocore.UNSIGNED,retries={'max_attempts':2}))
           import pyarrow.parquet as pq,io
-          year=datetime.date.today().year
-          for court in ['supreme','high']:
-              bucket='indian-'+court+'-court-judgments'
-              pages=client.get_paginator('list_objects_v2')
-              manifest=Path('courts',court+'-index.json')
-              state=json.loads(manifest.read_text()) if manifest.exists() else {}
-              for page in pages.paginate(Bucket=bucket,Prefix=f'metadata/parquet/year={year}/'):
-                  for obj in page.get('Contents',[]):
-                      k=obj['Key']
-                      if not k.endswith('.parquet') or state.get(k,{}).get('etag')==obj['ETag']:continue
-                      raw=client.get_object(Bucket=bucket,Key=k)['Body'].read()
-                      table=pq.ParquetFile(io.BytesIO(raw))
-                      sample=next(table.iter_batches(batch_size=1),None)
-                      if sample is None:continue
-                      if not state:print('Fields',court,[(a,str(v)[:120] if any(w in a for w in ['path','pdf','date','file']) else '') for a,v in sample.to_pylist()[0].items()])
-                      state[k]=dict(etag=obj['ETag'],rows=table.metadata.num_rows,modified=obj['LastModified'].isoformat())
-              if state:
-                  manifest.parent.mkdir(exist_ok=True)
+          today=datetime.date.today()
+          Path('documents').mkdir(exist_ok=True)
+          for year in sorted({today.year,(today-datetime.timedelta(days=45)).year}):
+              for court in ['supreme','high']:
+                  bucket='indian-'+court+'-court-judgments'
+                  pages=client.get_paginator('list_objects_v2')
+                  manifest=Path('courts',court+'-'+str(year)+'-index.json')
+                  state=json.loads(manifest.read_text()) if manifest.exists() else {}
+                  for page in pages.paginate(Bucket=bucket,Prefix=f'metadata/parquet/year={year}/'):
+                      for obj in page.get('Contents',[]):
+                          k=obj['Key']
+                          if not k.endswith('.parquet') or state.get(k,{}).get('etag')==obj['ETag']:continue
+                          raw=client.get_object(Bucket=bucket,Key=k)['Body'].read()
+                          table=pq.ParquetFile(io.BytesIO(raw))
+                          sample=next(table.iter_batches(batch_size=1),None)
+                          if sample is None:continue
+                          state[k]=dict(etag=obj['ETag'],rows=table.metadata.num_rows,modified=obj['LastModified'].isoformat())
+                  if not state:
+                      print('No partitions yet',court,year);continue
                   manifest.write_text(json.dumps(state,sort_keys=True,indent=2)+'\n')
-                  print('Indexed',court,len(state),sum(o['rows'] for o in state.values()),max(o['modified'] for o in state.values()))
-              else:errors.append('No metadata for '+court)
+                  print('Indexed',court,len(state),sum(o['rows'] for o in state.values()))
+                  from urllib.parse import quote
+                  from concurrent.futures import ThreadPoolExecutor
+                  prefix=f'data/pdf/year={year}/'
+                  if court=='supreme':prefix+='english/'
+                  def recent(p):
+                      import heapq
+                      def keys():
+                          for batch in client.get_paginator('list_objects_v2').paginate(Bucket=bucket,Prefix=p):
+                              for x in batch.get('Contents',[]):
+                                  if x['Key'].lower().endswith('.pdf'):
+                                      yield x['LastModified'].isoformat(),x['Key'],x['ETag']
+                      return heapq.nlargest(150,keys())
+                  groups=[x['Prefix'] for x in client.list_objects_v2(Bucket=bucket,Prefix=prefix,Delimiter='/').get('CommonPrefixes',[])] if court=='high' else []
+                  with ThreadPoolExecutor(5) as pool:lists=list(pool.map(recent,groups or [prefix]))
+                  import itertools
+                  if not any(lists):errors.append('Missing PDFs '+court)
+                  saved=0
+                  print('Newest upload',court,max((a[0] for a in lists if a),default=None))
+                  for group in itertools.zip_longest(*lists):
+                      for entry in group:
+                          if not entry or saved>=30:continue
+                          modified,path,etag=entry
+                          target=Path('documents',court,str(year),hashlib.sha256(path.encode()).hexdigest()[:24]+'.json')
+                          if target.exists() and json.loads(target.read_text())['metadata']['etag']==etag:continue
+                          row=dict(uploaded=modified,etag=etag,key=path)
+                          try:
+                              objpdf=client.get_object(Bucket=bucket,Key=path)
+                              body=objpdf['Body'].read(30000001)
+                              if len(body)>30000000 or not body.startswith(b'%PDF-') or b'%%EOF' not in body[-2048:]:raise ValueError('Invalid PDF')
+                              output=subprocess.run(['pdftotext','-layout','-','-'],input=body,capture_output=True,timeout=20,check=True)
+                              record=dict(source='https://'+bucket+'.s3.ap-south-1.amazonaws.com/'+quote(path,safe='/='),sha256=hashlib.sha256(body).hexdigest(),metadata=row,text=output.stdout.decode('utf8','replace').strip())
+                              if not record['text']:record['needs_ocr']=True
+                              target.parent.mkdir(parents=True,exist_ok=True)
+                              target.write_text(json.dumps(record,default=str,ensure_ascii=False,indent=2)+'\n')
+                              saved+=1
+                          except Exception as e:
+                              errors.append(str(e))
+                              if len(errors)>5:raise
+                      if saved>=30:break
+                  print('Saved documents',court,saved)
           if errors:raise RuntimeError(errors)
       - name: Persist records even after partial source failures
         if: always()
@@ -79,5 +120,5 @@ jobs:
           test -d courts || exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add courts
+          git add courts documents
           git diff --cached --quiet || (git commit -m 'Update court judgment archive' && git push)
