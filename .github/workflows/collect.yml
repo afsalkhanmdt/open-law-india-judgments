@@ -1,4 +1,4 @@
-name: Collect Supreme Court judgments
+name: Collect Indian court judgments
 on:
   workflow_dispatch:
   push:
@@ -7,16 +7,14 @@ on:
     - cron: '17 2,8,14,20 * * *'
 permissions:
   contents: write
-concurrency:
-  group: judgment-collection
-  cancel-in-progress: true
+concurrency: judgment-collection
 jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - run: pip install playwright==1.55.0 requests beautifulsoup4
+      - run: pip install boto3 requests beautifulsoup4
       - name: Discover and verify judgments
         run: |
           python -u - <<'PY'
@@ -27,7 +25,7 @@ jobs:
           from requests.adapters import HTTPAdapter
           from urllib3.util.retry import Retry
           from bs4 import BeautifulSoup
-          from playwright.sync_api import sync_playwright
+          import boto3,botocore,datetime
           session=requests.Session()
           session.mount('https://',HTTPAdapter(max_retries=Retry(total=2,backoff_factor=2,status_forcelist=[502,503,504])))
           home='https://www.sci.gov.in/'
@@ -46,46 +44,21 @@ jobs:
           for key,item in found.items():
               file=folder/(key+'.json')
               if not file.exists():file.write_text(json.dumps(item,indent=2)+'\n')
-          pending=[f for f in sorted(folder.glob('*.json'),reverse=True) if not f.with_suffix('.pdf').exists()]
-          print('Pending:',len(pending))
-          if not pending:quit()
-          with sync_playwright() as pw:
-              browser=pw.chromium.launch(channel='chrome')
-              for f in pending[:30]:
-                  data=json.loads(f.read_text());page=browser.new_page();pdf=[]
-                  def capture(r):
-                      host=urlsplit(r.url).hostname or ''
-                      if not host.endswith('.sci.gov.in') or r.status!=200:return
-                      if r.request.resource_type not in ('xhr','fetch','document') and '.pdf' not in r.url.lower():return
-                      print(r.status,host,urlsplit(r.url).path[:100],r.headers.get('content-type'))
-                      try:
-                          raw=r.body()
-                          if raw.startswith(b'%PDF-'):pdf.append(raw)
-                      except Exception:pass
-                  page.on('response',capture)
-                  try:
-                      if f==pending[0]:
-                          v=session.get(data['source'],timeout=20)
-                          print('Viewer',v.status_code,v.url)
-                          print([s.strip()[:180] for s in v.text.splitlines() if any(k in s.lower() for k in ['.pdf','pdf_url','pdf-view','view-pdf.js','pdf_view','pdfviewer','diary_no ='])][:12])
-                      response=page.goto(data['source'],wait_until='domcontentloaded',timeout=30000)
-                      print('Viewer status',response.status,page.title())
-                      if response.status!=200:break
-                      for _ in range(20):
-                          page.wait_for_timeout(500)
-                          if pdf:break
-                      if not pdf:print('Unresolved',f);break
-                      raw=pdf[0]
-                      if len(raw)>30000000 or b'%%EOF' not in raw[-2048:]:continue
-                      info=subprocess.run(['pdfinfo','-'],input=raw,capture_output=True)
-                      if info.returncode:continue
-                      data['sha256']=hashlib.sha256(raw).hexdigest()
-                      f.with_suffix('.pdf').write_bytes(raw)
-                      f.write_text(json.dumps(data,indent=2)+'\n');print('Saved',f)
-                  finally:page.close();time.sleep(1)
-              browser.close()
-          if any(not p.with_suffix('.pdf').exists() for p in pending):raise RuntimeError('Missing PDF files will be retried next run')
-          PY
+          from botocore.config import Config
+          client=boto3.client('s3',region_name='ap-south-1',config=Config(signature_version=botocore.UNSIGNED,retries={'max_attempts':2}))
+          for court in ['supreme','high']:
+              bucket='indian-'+court+'-court-judgments'
+              def listing(prefix):
+                  result=client.list_objects_v2(Bucket=bucket,Prefix=prefix,Delimiter='/',MaxKeys=100)
+                  dirs=[x['Prefix'] for x in result.get('CommonPrefixes',[])]
+                  print(bucket,prefix,dirs[-4:],[x['Key'] for x in result.get('Contents',[])][:1])
+                  return dirs
+              for section in listing(''):
+                  if section in ['data/','metadata/','judgments/','pdf/']:
+                      for sub in listing(section):
+                          if 'pdf' in sub or 'parquet' in sub or '2026' in sub:
+                              children=listing(sub)
+                              if children:listing(children[-1])
       - name: Persist records even after partial source failures
         if: always()
         run: |
@@ -93,4 +66,4 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add courts
-          git diff --cached --quiet || (git commit -m 'Collect official Supreme Court judgments' && git push)
+          git diff --cached --quiet || (git commit -m 'Update court judgment archive' && git push)
