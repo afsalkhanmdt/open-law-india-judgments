@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - run: pip install boto3 requests beautifulsoup4
+      - run: pip install boto3 pyarrow requests beautifulsoup4
       - name: Discover and verify judgments
         run: |
           python -u - <<'PY'
@@ -30,35 +30,49 @@ jobs:
           session.mount('https://',HTTPAdapter(max_retries=Retry(total=2,backoff_factor=2,status_forcelist=[502,503,504])))
           home='https://www.sci.gov.in/'
           folder=Path('courts/supreme-court');folder.mkdir(parents=True,exist_ok=True)
-          res=session.get(home,timeout=30);res.raise_for_status()
-          found={}
-          for link in BeautifulSoup(res.content,'html.parser').select('a[href]'):
-              url=urljoin(home,link['href']);u=urlsplit(url);q=parse_qs(u.query)
-              if u.hostname!='www.sci.gov.in' or u.scheme!='https' or q.get('type')!=['j']:continue
-              diary=q.get('diary_no',[''])[0];date=q.get('order_date',[''])[0]
-              if not re.fullmatch(r'\d+',diary) or not re.fullmatch(r'\d{4}-\d\d-\d\d',date):continue
-              key=date+'-'+diary
-              found[key]=dict(source=url,title=' '.join(link.stripped_strings),diary=diary,date=date)
-          if not found:raise RuntimeError('No judgments on official homepage. Check source markup')
-          print('Listed:',len(found))
-          for key,item in found.items():
-              file=folder/(key+'.json')
-              if not file.exists():file.write_text(json.dumps(item,indent=2)+'\n')
+          errors=[]
+          def official():
+              res=session.get(home,timeout=30);res.raise_for_status()
+              found={}
+              for link in BeautifulSoup(res.content,'html.parser').select('a[href]'):
+                  url=urljoin(home,link['href']);u=urlsplit(url);q=parse_qs(u.query)
+                  if u.hostname!='www.sci.gov.in' or u.scheme!='https' or q.get('type')!=['j']:continue
+                  diary=q.get('diary_no',[''])[0];date=q.get('order_date',[''])[0]
+                  if not re.fullmatch(r'\d+',diary) or not re.fullmatch(r'\d{4}-\d\d-\d\d',date):continue
+                  key=date+'-'+diary
+                  found[key]=dict(source=url,title=' '.join(link.stripped_strings),diary=diary,date=date)
+              if not found:raise RuntimeError('No judgments on official homepage. Check source markup')
+              print('Listed:',len(found))
+              for key,item in found.items():
+                  file=folder/(key+'.json')
+                  if not file.exists():file.write_text(json.dumps(item,indent=2)+'\n')
+          try:official()
+          except Exception as e:errors.append(str(e))
           from botocore.config import Config
           client=boto3.client('s3',region_name='ap-south-1',config=Config(signature_version=botocore.UNSIGNED,retries={'max_attempts':2}))
+          import pyarrow.parquet as pq,io
+          year=datetime.date.today().year
           for court in ['supreme','high']:
               bucket='indian-'+court+'-court-judgments'
-              def listing(prefix):
-                  result=client.list_objects_v2(Bucket=bucket,Prefix=prefix,Delimiter='/',MaxKeys=100)
-                  dirs=[x['Prefix'] for x in result.get('CommonPrefixes',[])]
-                  print(bucket,prefix,dirs[-4:],[x['Key'] for x in result.get('Contents',[])][:1])
-                  return dirs
-              for section in listing(''):
-                  if section in ['data/','metadata/','judgments/','pdf/']:
-                      for sub in listing(section):
-                          if 'pdf' in sub or 'parquet' in sub or '2026' in sub:
-                              children=listing(sub)
-                              if children:listing(children[-1])
+              pages=client.get_paginator('list_objects_v2')
+              manifest=Path('courts',court+'-index.json')
+              state=json.loads(manifest.read_text()) if manifest.exists() else {}
+              for page in pages.paginate(Bucket=bucket,Prefix=f'metadata/parquet/year={year}/'):
+                  for obj in page.get('Contents',[]):
+                      k=obj['Key']
+                      if not k.endswith('.parquet') or state.get(k,{}).get('etag')==obj['ETag']:continue
+                      raw=client.get_object(Bucket=bucket,Key=k)['Body'].read()
+                      table=pq.ParquetFile(io.BytesIO(raw))
+                      sample=next(table.iter_batches(batch_size=1),None)
+                      if sample is None:continue
+                      if not state:print('Fields',court,[(a,str(v)[:120] if any(w in a for w in ['path','pdf','date','file']) else '') for a,v in sample.to_pylist()[0].items()])
+                      state[k]=dict(etag=obj['ETag'],rows=table.metadata.num_rows,modified=obj['LastModified'].isoformat())
+              if state:
+                  manifest.parent.mkdir(exist_ok=True)
+                  manifest.write_text(json.dumps(state,sort_keys=True,indent=2)+'\n')
+                  print('Indexed',court,len(state),sum(o['rows'] for o in state.values()),max(o['modified'] for o in state.values()))
+              else:errors.append('No metadata for '+court)
+          if errors:raise RuntimeError(errors)
       - name: Persist records even after partial source failures
         if: always()
         run: |
