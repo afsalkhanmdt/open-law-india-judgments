@@ -160,8 +160,8 @@
     "rows": 23324
   },
   "metadata/parquet/year=2026/court=27_1/bench=newos/metadata.parquet": {
-    "etag": "\"5ef5aa492a1d3a7e7b2c990cefe92b18\"",
-    "modified": "2026-12-28T08:59:48+00:00",
+    "etag": "\"25b3ca1a55ca2915ba793fdf1538028f\"",
+    "modified": "2026-12-28T17:16:26+00:00",
     "rows": 3278
   },
   "metadata/parquet/year=2026/court=27_1/bench=newos_spl/metadata-mobile.parquet": {
