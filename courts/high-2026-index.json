@@ -1,18 +1,18 @@
 {
   "metadata/parquet/year=2026/court=10_8/bench=patnahcucisdb94/metadata.parquet": {
-    "etag": "\"35904dafbcd313231585a18bf29804ce\"",
-    "modified": "2026-12-29T09:48:37+00:00",
+    "etag": "\"0f98165dbf7d35cc71c0e6a5d6685168\"",
+    "modified": "2026-12-30T09:57:57+00:00",
     "rows": 100284
   },
   "metadata/parquet/year=2026/court=11_24/bench=sikkimhc_pg/metadata.parquet": {
-    "etag": "\"669d1b575d5e31d09f0de00ddea8fcdc\"",
-    "modified": "2026-12-29T09:37:29+00:00",
+    "etag": "\"de72d7fc02437ac5fdf1010b196d7c66\"",
+    "modified": "2026-12-30T09:50:21+00:00",
     "rows": 122
   },
   "metadata/parquet/year=2026/court=14_25/bench=manipurhc_pg/metadata.parquet": {
-    "etag": "\"903ea5a6b8edf0f81fa1dd2ac8f792b8\"",
-    "modified": "2026-12-29T09:34:11+00:00",
-    "rows": 1957
+    "etag": "\"5f271d9cc8a9bbf27b2a29ec0296c5ac\"",
+    "modified": "2026-12-30T09:46:45+00:00",
+    "rows": 1962
   },
   "metadata/parquet/year=2026/court=16_20/bench=thcnc/metadata.parquet": {
     "etag": "\"4d339344894389069a115bff2b8860d0\"",
@@ -20,9 +20,9 @@
     "rows": 931
   },
   "metadata/parquet/year=2026/court=17_21/bench=meghalaya/metadata.parquet": {
-    "etag": "\"2f9f1398e9abb90ae22c4b9006667d22\"",
-    "modified": "2026-12-29T09:34:26+00:00",
-    "rows": 1606
+    "etag": "\"0de94a954a1f7da7daa25e1bb52c00e5\"",
+    "modified": "2026-12-30T09:47:13+00:00",
+    "rows": 1607
   },
   "metadata/parquet/year=2026/court=18_6/bench=arghccis/metadata.parquet": {
     "etag": "\"58a00d83cc9c415d2a7919861b740548\"",
@@ -65,24 +65,24 @@
     "rows": 5026
   },
   "metadata/parquet/year=2026/court=1_12/bench=jammuhc/metadata.parquet": {
-    "etag": "\"56b9eff0e0d4f5c0531396074eb7e7e5\"",
-    "modified": "2026-12-29T09:26:45+00:00",
-    "rows": 6143
+    "etag": "\"d2d690b54060a6977fc842c4928543c2\"",
+    "modified": "2026-12-30T09:38:47+00:00",
+    "rows": 6223
   },
   "metadata/parquet/year=2026/court=1_12/bench=kashmirhc/metadata.parquet": {
-    "etag": "\"f813a5b839760ab6ee193df09f0b27a6\"",
-    "modified": "2026-12-29T09:27:20+00:00",
-    "rows": 5212
+    "etag": "\"1be8693f7ec4132bdeecdb20db4d98ff\"",
+    "modified": "2026-12-30T09:40:34+00:00",
+    "rows": 5226
   },
   "metadata/parquet/year=2026/court=20_7/bench=jhar_pg/metadata.parquet": {
-    "etag": "\"3afba42ab929928ba62383a8fdb2c793\"",
-    "modified": "2026-12-29T09:27:58+00:00",
+    "etag": "\"4ee4abb199dbf138215e96509c3565a0\"",
+    "modified": "2026-12-30T09:41:08+00:00",
     "rows": 33909
   },
   "metadata/parquet/year=2026/court=21_11/bench=cisnc/metadata.parquet": {
-    "etag": "\"12e82dc811b207f2e0e0f5604464e79f\"",
-    "modified": "2026-12-29T09:35:52+00:00",
-    "rows": 74942
+    "etag": "\"0902cac6863e61df98304daba3ef254d\"",
+    "modified": "2026-12-30T09:48:59+00:00",
+    "rows": 74971
   },
   "metadata/parquet/year=2026/court=22_18/bench=cghccisdb/metadata.parquet": {
     "etag": "\"267c85d3b9bec14ef6795ce6bace2332\"",
@@ -105,14 +105,14 @@
     "rows": 17
   },
   "metadata/parquet/year=2026/court=23_23/bench=mphc_db_jbp/metadata.parquet": {
-    "etag": "\"4a2c73b34d8e28f235ec96e8fa5c4510\"",
-    "modified": "2026-12-29T09:34:03+00:00",
+    "etag": "\"55b5cc9ad9982e9676b2b6b5c0eecc3a\"",
+    "modified": "2026-12-30T09:46:07+00:00",
     "rows": 92
   },
   "metadata/parquet/year=2026/court=24_17/bench=gujarathc/metadata.parquet": {
-    "etag": "\"bdf06d3bc4bbb5ea51ef3a0ba97a5cf1\"",
-    "modified": "2026-12-29T09:24:37+00:00",
-    "rows": 10847
+    "etag": "\"b31acae4b24af85b6da930665079dc03\"",
+    "modified": "2026-12-30T09:29:27+00:00",
+    "rows": 10929
   },
   "metadata/parquet/year=2026/court=27_1/bench=hcaurdb/metadata-mobile.parquet": {
     "etag": "\"27e4481d826cd86234416a934ea4b929\"",
@@ -200,9 +200,9 @@
     "rows": 1545
   },
   "metadata/parquet/year=2026/court=29_3/bench=karnataka_bng_old/metadata.parquet": {
-    "etag": "\"b33f7bec64c77a71205f650d3b1846cd\"",
-    "modified": "2026-12-29T09:31:45+00:00",
-    "rows": 76040
+    "etag": "\"9f35e817d438ca963f53beb29e526b86\"",
+    "modified": "2026-12-30T09:44:11+00:00",
+    "rows": 76104
   },
   "metadata/parquet/year=2026/court=2_5/bench=cmis/metadata-mobile.parquet": {
     "etag": "\"db3a7d7dfd01bd39661beda54a1b352c\"",
@@ -210,23 +210,23 @@
     "rows": 2
   },
   "metadata/parquet/year=2026/court=2_5/bench=cmis/metadata.parquet": {
-    "etag": "\"ba50b1d59b92e3f07e8fb0a7cfae64b4\"",
-    "modified": "2026-12-29T09:25:51+00:00",
-    "rows": 41269
+    "etag": "\"26908ff50586076ac7e1f4fb023db0ab\"",
+    "modified": "2026-12-30T09:34:52+00:00",
+    "rows": 41405
   },
   "metadata/parquet/year=2026/court=32_4/bench=highcourtofkerala/metadata.parquet": {
-    "etag": "\"763c4a34a1a27a2e3b2105bde5131e66\"",
-    "modified": "2026-12-29T09:33:44+00:00",
+    "etag": "\"6a29bdc7a4384dbe544930f9de18d91c\"",
+    "modified": "2026-12-30T09:45:59+00:00",
     "rows": 108
   },
   "metadata/parquet/year=2026/court=33_10/bench=hc_cis_mas/metadata.parquet": {
-    "etag": "\"dade17e7133fac6c7446a4f7a66c438b\"",
-    "modified": "2026-12-29T09:44:06+00:00",
-    "rows": 116679
+    "etag": "\"463bba548874a0aea66695812506e6d7\"",
+    "modified": "2026-12-30T09:55:42+00:00",
+    "rows": 116739
   },
   "metadata/parquet/year=2026/court=33_10/bench=mdubench/metadata.parquet": {
-    "etag": "\"2c72548b9909873931e0cc6af71260b7\"",
-    "modified": "2026-12-29T09:48:19+00:00",
+    "etag": "\"10f482b678bb17f5f89ff87817cb631a\"",
+    "modified": "2026-12-30T09:57:41+00:00",
     "rows": 66777
   },
   "metadata/parquet/year=2026/court=36_29/bench=taphc/metadata.parquet": {
@@ -240,18 +240,18 @@
     "rows": 100324
   },
   "metadata/parquet/year=2026/court=5_15/bench=ukhcucis_pg/metadata.parquet": {
-    "etag": "\"4a9a4a757af985c583692190d915791d\"",
-    "modified": "2026-12-29T09:38:03+00:00",
+    "etag": "\"7c79b1a09217ee9302ba0d1691af6874\"",
+    "modified": "2026-12-30T09:50:40+00:00",
     "rows": 13796
   },
   "metadata/parquet/year=2026/court=7_26/bench=dhcdb/metadata.parquet": {
-    "etag": "\"1a2b2736eb95b6e4c0c040df3352901d\"",
-    "modified": "2026-12-29T09:22:35+00:00",
-    "rows": 45069
+    "etag": "\"0134de9363a5411cbd0d2f6b5ccc6036\"",
+    "modified": "2026-12-30T09:22:47+00:00",
+    "rows": 45407
   },
   "metadata/parquet/year=2026/court=8_9/bench=jaipur/metadata.parquet": {
-    "etag": "\"936f7b77c87767e26cf0bd37b168105f\"",
-    "modified": "2026-12-29T09:37:24+00:00",
+    "etag": "\"3d54b8fc853648c3f7a5ab6a0d977c58\"",
+    "modified": "2026-12-30T09:50:16+00:00",
     "rows": 29548
   },
   "metadata/parquet/year=2026/court=8_9/bench=rhcjodh240618/metadata.parquet": {
