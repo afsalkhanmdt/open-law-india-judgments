@@ -1,7 +1,7 @@
 {
   "metadata/parquet/year=2026/court=10_8/bench=patnahcucisdb94/metadata.parquet": {
-    "etag": "\"7ea8fbd459780dc608c7a72dfeb24caa\"",
-    "modified": "2026-12-31T09:39:46+00:00",
+    "etag": "\"901aa501a14cc28267c5fd5d8348db6c\"",
+    "modified": "2027-01-01T09:45:54+00:00",
     "rows": 100284
   },
   "metadata/parquet/year=2026/court=11_24/bench=sikkimhc_pg/metadata.parquet": {
@@ -225,8 +225,8 @@
     "rows": 117023
   },
   "metadata/parquet/year=2026/court=33_10/bench=mdubench/metadata.parquet": {
-    "etag": "\"e9db735338af76f4dc50d8ca908a3aaf\"",
-    "modified": "2026-12-31T09:39:31+00:00",
+    "etag": "\"edfe7088c8580bc8e3b77f245414b7c6\"",
+    "modified": "2027-01-01T09:45:35+00:00",
     "rows": 66777
   },
   "metadata/parquet/year=2026/court=36_29/bench=taphc/metadata.parquet": {
